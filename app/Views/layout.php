@@ -21,6 +21,7 @@ unset($_SESSION['mensagem']);
             <nav>
                 <a href="/produtos">Produtos</a>
                 <a href="/categorias">Categorias</a>
+                <a href="/movimentacoes">Movimentações</a>
                 <span>Olá, <?= e($_SESSION['usuario_nome']) ?></span>
                 <form method="post" action="/logout" class="inline">
                     <?= csrf_input() ?>

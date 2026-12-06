@@ -3,8 +3,8 @@
 <div class="barra">
     <a class="botao" href="/produtos/novo">Novo produto</a>
 
-    <form method="get" action="/produtos">
-        <select name="categoria_id" id="filtro-categoria">
+    <form method="get" action="/produtos" class="filtros">
+        <select name="categoria_id" data-autoenviar>
             <option value="">Todas as categorias</option>
             <?php foreach ($categorias as $categoria): ?>
                 <option value="<?= $categoria['id'] ?>" <?= $filtro == $categoria['id'] ? 'selected' : '' ?>>
@@ -12,6 +12,11 @@
                 </option>
             <?php endforeach; ?>
         </select>
+
+        <label class="checkbox">
+            <input type="checkbox" name="abaixo_minimo" value="1" data-autoenviar <?= $abaixoDoMinimo ? 'checked' : '' ?>>
+            Somente abaixo do mínimo
+        </label>
     </form>
 </div>
 
@@ -42,11 +47,13 @@
                 <td>
                     <?= $produto['quantidade_atual'] ?>
                     <?php if ($estoqueBaixo): ?>
-                        <span class="etiqueta">Estoque baixo</span>
+                        <span class="etiqueta alerta">Estoque baixo</span>
                     <?php endif; ?>
                 </td>
                 <td><?= $produto['estoque_minimo'] ?></td>
-                <td>
+                <td class="acoes-tabela">
+                    <a href="/movimentacoes/nova?produto_id=<?= $produto['id'] ?>">Movimentar</a>
+                    <a href="/movimentacoes?produto_id=<?= $produto['id'] ?>">Histórico</a>
                     <a href="/produtos/<?= $produto['id'] ?>/editar">Editar</a>
 
                     <form method="post" action="/produtos/<?= $produto['id'] ?>" class="inline"

@@ -2,6 +2,8 @@
 
 namespace App\Core;
 
+use App\Models\Movimentacao;
+
 class Controller
 {
     protected function view($pagina, $dados = [])
@@ -35,6 +37,14 @@ class Controller
     protected function campo($nome)
     {
         return trim($_POST[$nome] ?? '');
+    }
+
+    // Aceita só números inteiros entre $minimo e o limite do INTEGER do banco
+    protected function inteiroValido($valor, $minimo = 0)
+    {
+        $opcoes = ['options' => ['min_range' => $minimo, 'max_range' => Movimentacao::QUANTIDADE_MAXIMA]];
+
+        return filter_var($valor, FILTER_VALIDATE_INT, $opcoes) !== false;
     }
 
     public function naoEncontrado()

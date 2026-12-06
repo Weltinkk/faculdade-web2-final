@@ -6,12 +6,14 @@ Trabalho final da disciplina de Desenvolvimento Web — UNAERP.
 |---|---|
 | **Integrantes / RA** | _preencher_ |
 | **Disciplina** | Desenvolvimento Web |
-| **Aplicação publicada** | _preencher após o deploy_ |
+| **Aplicação publicada** | https://faculdade-web2-final.vercel.app |
 | **Repositório** | https://github.com/Weltinkk/faculdade-web2-final |
 
 ## Visão geral
 
-Pequenos comércios costumam controlar o estoque em planilha ou caderno e só percebem que um produto acabou quando o cliente pede. A ideia do sistema é resolver isso de forma simples: cada usuário cadastra suas categorias e produtos, informa a quantidade atual e o estoque mínimo, e a listagem destaca os produtos que precisam de reposição.
+Pequenos comércios costumam controlar o estoque em planilha ou caderno e só percebem que um produto acabou quando o cliente pede. A ideia do sistema é resolver isso de forma simples: cada usuário cadastra suas categorias e produtos com um estoque mínimo, registra as entradas e saídas de mercadoria, e o sistema mantém o saldo e o histórico de cada produto, destacando os que precisam de reposição.
+
+Este projeto é a evolução do trabalho da parcial (uma API REST em Java/Spring Boot com categorias, produtos e movimentações). As regras de negócio da parcial foram mantidas, e foram adicionados login de usuários, telas, banco em nuvem e deploy.
 
 **Público-alvo:** pequenos comerciantes, almoxarifados e quem precisa de um controle de estoque básico sem instalar nada.
 
@@ -22,10 +24,15 @@ Pequenos comércios costumam controlar o estoque em planilha ou caderno e só pe
 | RF01 | O usuário deve poder criar uma conta e fazer login com e-mail e senha. |
 | RF02 | O usuário deve poder cadastrar, listar, editar e excluir categorias. |
 | RF03 | O usuário deve poder cadastrar, listar, editar e excluir produtos, sempre vinculados a uma categoria. |
-| RF04 | A listagem de produtos deve permitir filtrar por categoria. |
+| RF04 | A listagem de produtos deve permitir filtrar por categoria e mostrar só os produtos abaixo do estoque mínimo. |
 | RF05 | Produtos com quantidade abaixo do estoque mínimo devem aparecer destacados. |
 | RF06 | Cada usuário só pode ver e alterar os próprios dados. |
 | RF07 | Não deve ser possível excluir uma categoria que ainda tenha produtos. |
+| RF08 | O usuário deve poder registrar entradas e saídas de estoque, com quantidade e observação. |
+| RF09 | A quantidade do produto só muda por movimentações; cada movimentação guarda o saldo após a operação. |
+| RF10 | Uma saída maior que o saldo disponível deve ser recusada (o estoque nunca fica negativo). |
+| RF11 | O usuário deve poder consultar o histórico de movimentações, geral ou por produto. |
+| RF12 | Não deve ser possível excluir um produto que já tenha movimentações. |
 
 ### Requisitos não funcionais
 
@@ -39,6 +46,7 @@ Pequenos comércios costumam controlar o estoque em planilha ou caderno e só pe
 | RNF06 | Aplicação acessível somente via HTTPS (a Vercel redireciona HTTP para HTTPS automaticamente). |
 | RNF07 | Credenciais do banco ficam em variáveis de ambiente, fora do repositório. |
 | RNF08 | Tabelas e colunas do banco em snake_case. |
+| RNF09 | Movimentações gravadas em transação, com bloqueio da linha do produto (`SELECT ... FOR UPDATE`), para duas saídas simultâneas não deixarem o saldo errado. |
 
 ## Arquitetura
 
@@ -65,8 +73,8 @@ Fluxo de uma requisição: a Vercel cuida do HTTPS e repassa a requisição para
 estoque-php/
 ├── app/
 │   ├── Core/          classes base: Router, Controller, Auth, Database, SessaoBanco, Env e funções auxiliares
-│   ├── Controllers/   AuthController, CategoriaController, ProdutoController
-│   ├── Models/        Usuario, Categoria, Produto (consultas SQL)
+│   ├── Controllers/   AuthController, CategoriaController, ProdutoController, MovimentacaoController
+│   ├── Models/        Usuario, Categoria, Produto, Movimentacao (regras de negócio e consultas SQL)
 │   └── Views/         telas em PHP/HTML, separadas por módulo
 ├── public/            única pasta acessível pelo navegador
 │   ├── index.php      ponto de entrada e definição das rotas
@@ -87,6 +95,8 @@ erDiagram
     usuarios ||--o{ categorias : possui
     usuarios ||--o{ produtos : possui
     categorias ||--o{ produtos : agrupa
+    produtos ||--o{ movimentacoes : registra
+    usuarios ||--o{ movimentacoes : possui
 
     usuarios {
         int id PK
@@ -111,6 +121,16 @@ erDiagram
         int categoria_id FK
         int usuario_id FK
         timestamp criado_em
+    }
+    movimentacoes {
+        int id PK
+        int produto_id FK
+        int usuario_id FK
+        varchar tipo
+        int quantidade
+        int saldo_apos
+        varchar observacao
+        timestamptz data_hora
     }
     sessoes {
         varchar id PK
@@ -156,6 +176,19 @@ A tabela `sessoes` não tem relacionamento: ela guarda as sessões de login, por
 | usuario_id | INTEGER | NOT NULL, FK → usuarios.id (ON DELETE CASCADE) | Dono do produto |
 | criado_em | TIMESTAMP | NOT NULL, padrão NOW() | Data do cadastro |
 
+**movimentacoes**
+
+| Coluna | Tipo | Restrições | Descrição |
+|---|---|---|---|
+| id | SERIAL | PK | Identificador da movimentação |
+| produto_id | INTEGER | NOT NULL, FK → produtos.id | Produto movimentado |
+| usuario_id | INTEGER | NOT NULL, FK → usuarios.id (ON DELETE CASCADE) | Dono da movimentação |
+| tipo | VARCHAR(10) | NOT NULL, CHECK IN ('ENTRADA', 'SAIDA') | Tipo da movimentação |
+| quantidade | INTEGER | NOT NULL, CHECK > 0 | Quantidade movimentada |
+| saldo_apos | INTEGER | NOT NULL, CHECK >= 0 | Quantidade do produto depois da movimentação |
+| observacao | VARCHAR(255) | — | Observação opcional (ex.: "compra do fornecedor") |
+| data_hora | TIMESTAMPTZ | NOT NULL, padrão NOW() | Data e hora da movimentação |
+
 **sessoes**
 
 | Coluna | Tipo | Restrições | Descrição |
@@ -165,6 +198,8 @@ A tabela `sessoes` não tem relacionamento: ela guarda as sessões de login, por
 | atualizado_em | TIMESTAMP | NOT NULL, padrão NOW() | Último acesso, usado para limpar sessões antigas |
 
 ## Rotas
+
+Movimentações não têm rotas de editar nem excluir: elas formam o histórico do estoque, e mudar uma movimentação antiga deixaria o `saldo_apos` das seguintes errado.
 
 Como formulário HTML só envia GET e POST, as rotas PUT e DELETE são enviadas como POST com um campo oculto `_method`. Toda requisição que não é GET também precisa do campo `_csrf`; sem ele a resposta é 403.
 
@@ -182,12 +217,15 @@ Como formulário HTML só envia GET e POST, as rotas PUT e DELETE são enviadas 
 | GET | `/categorias/{id}/editar` | Sim | id (na URL) | Formulário de edição ou 404 |
 | PUT | `/categorias/{id}` | Sim | id (na URL), nome, descricao | Redireciona para `/categorias`, mostra os erros ou 404 |
 | DELETE | `/categorias/{id}` | Sim | id (na URL) | Redireciona para `/categorias` (com erro se houver produtos) ou 404 |
-| GET | `/produtos` | Sim | categoria_id (opcional, na query) | Lista de produtos |
+| GET | `/produtos` | Sim | categoria_id e abaixo_minimo (opcionais, na query) | Lista de produtos |
 | GET | `/produtos/novo` | Sim | — | Formulário de cadastro |
-| POST | `/produtos` | Sim | sku, nome, categoria_id, quantidade_atual, estoque_minimo | Redireciona para `/produtos` ou mostra os erros |
+| POST | `/produtos` | Sim | sku, nome, categoria_id, estoque_minimo, quantidade_inicial (opcional) | Redireciona para `/produtos` ou mostra os erros. Se houver quantidade inicial, registra uma entrada |
 | GET | `/produtos/{id}/editar` | Sim | id (na URL) | Formulário de edição ou 404 |
-| PUT | `/produtos/{id}` | Sim | id (na URL) + mesmos campos do cadastro | Redireciona para `/produtos`, mostra os erros ou 404 |
-| DELETE | `/produtos/{id}` | Sim | id (na URL) | Redireciona para `/produtos` ou 404 |
+| PUT | `/produtos/{id}` | Sim | id (na URL), sku, nome, categoria_id, estoque_minimo | Redireciona para `/produtos`, mostra os erros ou 404 |
+| DELETE | `/produtos/{id}` | Sim | id (na URL) | Redireciona para `/produtos` (com erro se houver movimentações) ou 404 |
+| GET | `/movimentacoes` | Sim | produto_id (opcional, na query) | Histórico de movimentações |
+| GET | `/movimentacoes/nova` | Sim | produto_id (opcional, já deixa o produto selecionado) | Formulário de entrada/saída |
+| POST | `/movimentacoes` | Sim | produto_id, tipo (ENTRADA ou SAIDA), quantidade, observacao | Redireciona para o histórico do produto, ou mostra os erros (inclusive estoque insuficiente) |
 | GET | `/saude` | Não | — | Texto `ok` se o banco estiver respondendo |
 
 ## Deploy
@@ -204,7 +242,7 @@ Suba o projeto para um repositório. O `.env` está no `.gitignore` e não vai j
 
 ### 3. Aplicação na Vercel
 1. Em [vercel.com](https://vercel.com), clique em **Add New → Project** e importe o repositório.
-2. A Vercel detecta o `Dockerfile` e seleciona o preset **Container** sozinha. Não precisa configurar build.
+2. Em **Framework Preset**, confira se está **Container** (a Vercel usa o `Dockerfile` do projeto). Se ficar como **Other**, a Vercel publica os arquivos como site estático e o navegador baixa o `index.php` em vez de executar.
 3. Em **Environment Variables**, cadastre as variáveis do `.env.example` com os dados do pooler:
    `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` e `DB_SSLMODE=require`.
 4. Clique em **Deploy**. A Vercel monta a imagem a partir do `Dockerfile`.
@@ -221,14 +259,26 @@ cd public
 php -S localhost:8000 index.php
 ```
 
+## Primeiro acesso
+
+O sistema não vem com usuário pronto. Para usar:
+
+1. Clique em **Cadastre-se** e crie sua conta.
+2. Em **Categorias**, cadastre pelo menos uma categoria.
+3. Em **Produtos**, cadastre um produto (pode informar uma quantidade inicial).
+4. Use **Movimentar** na listagem de produtos, ou o menu **Movimentações**, para registrar entradas e saídas.
+
 ## Evidências de funcionamento
 
 _Adicionar as capturas de tela da aplicação publicada:_
 
 - Login
 - Cadastro de usuário
-- Listagem de produtos (com destaque de estoque baixo)
+- Listagem de produtos (com destaque de estoque baixo e filtro)
 - Cadastro de produto
 - Edição de produto
-- Exclusão
+- Exclusão (e o aviso ao tentar excluir produto com movimentações)
 - Listagem de categorias
+- Registro de entrada e de saída
+- Saída recusada por estoque insuficiente
+- Histórico de movimentações de um produto

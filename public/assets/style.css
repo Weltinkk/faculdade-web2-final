@@ -116,6 +116,25 @@ header button.link {
     margin-bottom: 16px;
 }
 
+.filtros {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+/* O label padrão é em coluna; no checkbox o texto fica do lado */
+label.checkbox {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+}
+
+.info {
+    margin: 0;
+    font-size: 14px;
+}
+
 /* Tabelas */
 
 table {
@@ -141,13 +160,32 @@ tr.estoque-baixo td {
     background-color: #fff4e5;
 }
 
+td.acoes-tabela a {
+    margin-right: 8px;
+}
+
+/* Etiquetas (estoque baixo, entrada e saída) */
+
 .etiqueta {
-    margin-left: 6px;
     padding: 2px 6px;
     font-size: 12px;
+    border-radius: 4px;
+}
+
+.etiqueta.alerta {
+    margin-left: 6px;
     color: #8a4b00;
     background-color: #ffe1b3;
-    border-radius: 4px;
+}
+
+.etiqueta.entrada {
+    color: #14532d;
+    background-color: #d4f2dc;
+}
+
+.etiqueta.saida {
+    color: #8c1d18;
+    background-color: #fbd9d5;
 }
 
 /* Mensagens de sucesso e erro */

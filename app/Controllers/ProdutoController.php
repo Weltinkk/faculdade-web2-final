@@ -9,20 +9,19 @@ use App\Models\Produto;
 
 class ProdutoController extends Controller
 {
-    // Limite do tipo INTEGER do PostgreSQL
-    const QUANTIDADE_MAXIMA = 2147483647;
-
     public function index()
     {
         $filtro = null;
         if (!empty($_GET['categoria_id'])) {
             $filtro = (int) $_GET['categoria_id'];
         }
+        $abaixoDoMinimo = !empty($_GET['abaixo_minimo']);
 
         $this->view('produtos/index', [
-            'produtos' => Produto::listar(Auth::usuarioId(), $filtro),
+            'produtos' => Produto::listar(Auth::usuarioId(), $filtro, $abaixoDoMinimo),
             'categorias' => Categoria::listar(Auth::usuarioId()),
             'filtro' => $filtro,
+            'abaixoDoMinimo' => $abaixoDoMinimo,
         ]);
     }
 
@@ -34,7 +33,18 @@ class ProdutoController extends Controller
     public function criar()
     {
         $produto = $this->dadosDoFormulario();
+        $produto['quantidade_inicial'] = $this->campo('quantidade_inicial');
+
+        // Campo opcional: em branco conta como zero
+        if ($produto['quantidade_inicial'] === '') {
+            $produto['quantidade_inicial'] = '0';
+        }
+
         $erros = $this->validar($produto);
+
+        if (!$this->inteiroValido($produto['quantidade_inicial'])) {
+            $erros[] = 'A quantidade inicial deve ser um número inteiro, zero ou maior.';
+        }
 
         if (!empty($erros)) {
             $this->mostrarFormulario($produto, $erros);
@@ -59,12 +69,15 @@ class ProdutoController extends Controller
 
     public function atualizar($id)
     {
-        if (!Produto::buscar($id, Auth::usuarioId())) {
+        $produtoAtual = Produto::buscar($id, Auth::usuarioId());
+        if (!$produtoAtual) {
             $this->naoEncontrado();
         }
 
         $produto = $this->dadosDoFormulario();
         $produto['id'] = $id;
+        // Só para exibir no formulário caso tenha erro; a quantidade não é alterada aqui
+        $produto['quantidade_atual'] = $produtoAtual['quantidade_atual'];
 
         $erros = $this->validar($produto, $id);
 
@@ -85,6 +98,12 @@ class ProdutoController extends Controller
             $this->naoEncontrado();
         }
 
+        // Apagar o produto apagaria junto o histórico de entradas e saídas
+        if (Produto::temMovimentacoes($id)) {
+            $this->mensagem('erro', 'Não é possível excluir um produto que já tem movimentações registradas.');
+            $this->redirecionar('/produtos');
+        }
+
         Produto::excluir($id, Auth::usuarioId());
 
         $this->mensagem('sucesso', 'Produto excluído.');
@@ -103,9 +122,9 @@ class ProdutoController extends Controller
     private function dadosDoFormulario()
     {
         return [
-            'sku' => $this->campo('sku'),
+            // SKU sempre em maiúsculas, para "abc-1" e "ABC-1" não virarem dois produtos
+            'sku' => strtoupper($this->campo('sku')),
             'nome' => $this->campo('nome'),
-            'quantidade_atual' => $this->campo('quantidade_atual'),
             'estoque_minimo' => $this->campo('estoque_minimo'),
             'categoria_id' => $this->campo('categoria_id'),
         ];
@@ -125,9 +144,6 @@ class ProdutoController extends Controller
             $erros[] = 'O nome é obrigatório e deve ter no máximo 120 caracteres.';
         }
 
-        if (!$this->inteiroValido($produto['quantidade_atual'])) {
-            $erros[] = 'A quantidade atual deve ser um número inteiro, zero ou maior.';
-        }
         if (!$this->inteiroValido($produto['estoque_minimo'])) {
             $erros[] = 'O estoque mínimo deve ser um número inteiro, zero ou maior.';
         }
@@ -138,12 +154,5 @@ class ProdutoController extends Controller
         }
 
         return $erros;
-    }
-
-    private function inteiroValido($valor)
-    {
-        $opcoes = ['options' => ['min_range' => 0, 'max_range' => self::QUANTIDADE_MAXIMA]];
-
-        return filter_var($valor, FILTER_VALIDATE_INT, $opcoes) !== false;
     }
 }

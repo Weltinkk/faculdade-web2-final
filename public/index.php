@@ -20,6 +20,7 @@ use App\Core\Env;
 use App\Core\Router;
 use App\Controllers\AuthController;
 use App\Controllers\CategoriaController;
+use App\Controllers\MovimentacaoController;
 use App\Controllers\ProdutoController;
 
 Env::load(BASE_PATH . '/.env');
@@ -63,6 +64,11 @@ try {
     $router->get('/produtos/{id}/editar', ProdutoController::class, 'editar');
     $router->put('/produtos/{id}', ProdutoController::class, 'atualizar');
     $router->delete('/produtos/{id}', ProdutoController::class, 'excluir');
+
+    // Movimentações não têm editar/excluir: são o histórico do estoque
+    $router->get('/movimentacoes', MovimentacaoController::class, 'index');
+    $router->get('/movimentacoes/nova', MovimentacaoController::class, 'nova');
+    $router->post('/movimentacoes', MovimentacaoController::class, 'registrar');
 
     $router->executar();
 } catch (Throwable $e) {

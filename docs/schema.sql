@@ -30,6 +30,21 @@ CREATE TABLE IF NOT EXISTS produtos (
 
 CREATE INDEX IF NOT EXISTS idx_produtos_categoria_id ON produtos(categoria_id);
 
+-- Histórico de entradas e saídas. A quantidade do produto só muda por aqui.
+-- Não tem UPDATE nem DELETE: alterar uma movimentação antiga quebraria o saldo_apos das seguintes.
+CREATE TABLE IF NOT EXISTS movimentacoes (
+    id          SERIAL PRIMARY KEY,
+    produto_id  INTEGER NOT NULL REFERENCES produtos(id),
+    usuario_id  INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    tipo        VARCHAR(10) NOT NULL CHECK (tipo IN ('ENTRADA', 'SAIDA')),
+    quantidade  INTEGER NOT NULL CHECK (quantidade > 0),
+    saldo_apos  INTEGER NOT NULL CHECK (saldo_apos >= 0),
+    observacao  VARCHAR(255),
+    data_hora   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_movimentacoes_produto_id ON movimentacoes(produto_id);
+
 -- Sessões de login. Na Vercel cada requisição pode rodar em uma máquina diferente,
 -- então a sessão não pode ficar salva em arquivo.
 CREATE TABLE IF NOT EXISTS sessoes (

@@ -43,11 +43,19 @@ $acao = $editando ? '/produtos/' . $produto['id'] : '/produtos';
         </select>
     </label>
 
-    <label>
-        Quantidade atual
-        <input type="number" name="quantidade_atual" required min="0" step="1"
-               value="<?= e($produto['quantidade_atual'] ?? 0) ?>">
-    </label>
+    <?php if ($editando): ?>
+        <?php // Na edição a quantidade só aparece; para mudar é preciso registrar uma movimentação ?>
+        <p class="info">
+            Quantidade atual: <strong><?= $produto['quantidade_atual'] ?></strong>
+            (<a href="/movimentacoes/nova?produto_id=<?= $produto['id'] ?>">registrar entrada ou saída</a>)
+        </p>
+    <?php else: ?>
+        <label>
+            Quantidade inicial (opcional)
+            <input type="number" name="quantidade_inicial" min="0" step="1"
+                   value="<?= e($produto['quantidade_inicial'] ?? 0) ?>">
+        </label>
+    <?php endif; ?>
 
     <label>
         Estoque mínimo

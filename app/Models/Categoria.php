@@ -33,11 +33,12 @@ class Categoria
         return $categoria ?: null;
     }
 
-    // $ignorarId serve para a edição: a própria categoria não conta como duplicada
+    // Compara sem diferenciar maiúsculas ("Bebidas" e "bebidas" contam como iguais).
+    // $ignorarId serve para a edição: a própria categoria não conta como duplicada.
     public static function nomeExiste($nome, $usuarioId, $ignorarId = 0)
     {
         $sql = 'SELECT COUNT(*) FROM categorias
-                WHERE nome = :nome AND usuario_id = :usuario_id AND id <> :id';
+                WHERE LOWER(nome) = LOWER(:nome) AND usuario_id = :usuario_id AND id <> :id';
 
         $stmt = Database::conexao()->prepare($sql);
         $stmt->execute(['nome' => $nome, 'usuario_id' => $usuarioId, 'id' => $ignorarId]);
