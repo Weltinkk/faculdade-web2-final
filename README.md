@@ -4,7 +4,7 @@ Trabalho final da disciplina de Desenvolvimento Web — UNAERP.
 
 | | |
 |---|---|
-| **Integrantes / RA** | _preencher_ |
+| **Integrantes / RA** | Welton Dolce — 842698<br>Gabriel Ednil — 841365<br>Fabio Trindade — 842652 |
 | **Disciplina** | Desenvolvimento Web |
 | **Aplicação publicada** | https://faculdade-web2-final.vercel.app |
 | **Repositório** | https://github.com/Weltinkk/faculdade-web2-final |
@@ -52,18 +52,7 @@ Este projeto é a evolução do trabalho da parcial (uma API REST em Java/Spring
 
 O back-end é em PHP 8.4 seguindo o padrão MVC, sem framework. O banco é PostgreSQL hospedado no Supabase. A aplicação roda na Vercel dentro de um container Docker com [FrankenPHP](https://frankenphp.dev) (PHP + servidor Caddy), seguindo o [guia oficial da Vercel para PHP](https://vercel.com/kb/guide/deploy-php-on-vercel-with-docker).
 
-```mermaid
-flowchart LR
-    A[Navegador] -- HTTPS --> R
-
-    subgraph S[Vercel - container FrankenPHP / PHP 8.4]
-        R[Router] --> CT[Controllers]
-        CT --> M[Models]
-        CT --> V[Views]
-    end
-
-    M -- PDO com SSL --> C[(PostgreSQL<br>Supabase)]
-```
+![Diagrama de arquitetura](docs/diagramas/arquitetura.svg)
 
 Fluxo de uma requisição: a Vercel cuida do HTTPS e repassa a requisição para o container. O Caddy entrega direto os arquivos que existem em `public/` (CSS e JS) e manda todas as outras URLs para o `public/index.php`, onde ficam as rotas. O `Router` encontra a rota, confere se o usuário está logado e o token CSRF, e chama o método do controller. O controller valida os dados, usa os models para acessar o banco e renderiza a view.
 
@@ -80,7 +69,9 @@ estoque-php/
 │   ├── index.php      ponto de entrada e definição das rotas
 │   └── assets/        style.css e app.js
 ├── docs/
-│   └── schema.sql     script de criação do banco
+│   ├── schema.sql     script de criação do banco
+│   ├── diagramas/     diagrama de arquitetura e DER
+│   └── evidencias/    capturas de tela da aplicação publicada
 ├── Dockerfile         imagem usada pela Vercel (FrankenPHP + extensão pdo_pgsql)
 ├── Caddyfile          configuração do servidor web dentro do container
 └── .env.example
@@ -90,54 +81,7 @@ estoque-php/
 
 ### DER
 
-```mermaid
-erDiagram
-    usuarios ||--o{ categorias : possui
-    usuarios ||--o{ produtos : possui
-    categorias ||--o{ produtos : agrupa
-    produtos ||--o{ movimentacoes : registra
-    usuarios ||--o{ movimentacoes : possui
-
-    usuarios {
-        int id PK
-        varchar nome
-        varchar email UK
-        varchar senha_hash
-        timestamp criado_em
-    }
-    categorias {
-        int id PK
-        varchar nome
-        varchar descricao
-        int usuario_id FK
-        timestamp criado_em
-    }
-    produtos {
-        int id PK
-        varchar sku
-        varchar nome
-        int quantidade_atual
-        int estoque_minimo
-        int categoria_id FK
-        int usuario_id FK
-        timestamp criado_em
-    }
-    movimentacoes {
-        int id PK
-        int produto_id FK
-        int usuario_id FK
-        varchar tipo
-        int quantidade
-        int saldo_apos
-        varchar observacao
-        timestamptz data_hora
-    }
-    sessoes {
-        varchar id PK
-        text dados
-        timestamp atualizado_em
-    }
-```
+![DER](docs/diagramas/der.svg)
 
 A tabela `sessoes` não tem relacionamento: ela guarda as sessões de login, porque na Vercel cada requisição pode rodar em uma instância diferente e a sessão em arquivo se perderia.
 
@@ -270,11 +214,17 @@ O sistema não vem com usuário pronto. Para usar:
 
 ## Evidências de funcionamento
 
-_Adicionar as capturas de tela da aplicação publicada:_
+**Tela de login**
 
-- Login
+![Tela de login](docs/evidencias/01-login.png)
+
+**Listagem de produtos** (com o destaque de estoque baixo, os filtros e as ações)
+
+![Listagem de produtos](docs/evidencias/02-produtos.png)
+
+_Capturas que ainda faltam:_
+
 - Cadastro de usuário
-- Listagem de produtos (com destaque de estoque baixo e filtro)
 - Cadastro de produto
 - Edição de produto
 - Exclusão (e o aviso ao tentar excluir produto com movimentações)
