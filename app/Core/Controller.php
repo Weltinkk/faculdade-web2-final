@@ -4,14 +4,18 @@ namespace App\Core;
 
 class Controller
 {
-    protected function view($nome, $dados = [])
+    protected function view($pagina, $dados = [])
     {
+        // Monta o caminho antes do extract, porque ele pode sobrescrever variáveis
+        // (o formulário de cadastro, por exemplo, passa um campo chamado "nome")
+        $arquivoView = BASE_PATH . '/app/Views/' . $pagina . '.php';
+
         // Cada chave de $dados vira uma variável dentro da view
         extract($dados);
 
         // Renderiza a página primeiro e depois coloca ela dentro do layout
         ob_start();
-        require BASE_PATH . '/app/Views/' . $nome . '.php';
+        require $arquivoView;
         $conteudo = ob_get_clean();
 
         require BASE_PATH . '/app/Views/layout.php';
