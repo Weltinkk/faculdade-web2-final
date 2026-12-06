@@ -1,0 +1,6 @@
+:{$PORT:80} {
+    root * /app/public
+    encode gzip
+    # Entrega os arquivos que existem (CSS, JS) e manda o resto para o index.php
+    php_server
+}
