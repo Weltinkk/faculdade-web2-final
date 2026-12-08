@@ -1,11 +1,11 @@
 # Controle de Estoque
 
-Trabalho final da disciplina de Desenvolvimento Web — UNAERP.
+Trabalho final da disciplina de Programação para Web II — UNAERP.
 
 | | |
 |---|---|
 | **Integrantes / RA** | Welton Dolce — 842698<br>Gabriel Ednil — 841365<br>Fabio Trindade — 842652 |
-| **Disciplina** | Desenvolvimento Web |
+| **Disciplina** | Programação para Web II |
 | **Aplicação publicada** | https://faculdade-web2-final.vercel.app |
 | **Repositório** | https://github.com/Weltinkk/faculdade-web2-final |
 
@@ -222,13 +222,30 @@ O sistema não vem com usuário pronto. Para usar:
 
 ![Listagem de produtos](docs/evidencias/02-produtos.png)
 
-_Capturas que ainda faltam:_
+**Cadastro de usuário**
 
-- Cadastro de usuário
-- Cadastro de produto
-- Edição de produto
-- Exclusão (e o aviso ao tentar excluir produto com movimentações)
-- Listagem de categorias
-- Registro de entrada e de saída
-- Saída recusada por estoque insuficiente
-- Histórico de movimentações de um produto
+![Cadastro de usuário](docs/evidencias/03-cadastro-usuario.png)
+
+**Cadastro de produto** (a quantidade inicial é opcional e já gera a entrada no histórico)
+
+![Cadastro de produto](docs/evidencias/04-novo-produto.png)
+
+**Edição de produto** (a quantidade não é editável, só muda por movimentação)
+
+![Edição de produto](docs/evidencias/05-editar-produto.png)
+
+**Exclusão de produto** (confirmação antes de excluir)
+
+![Exclusão de produto](docs/evidencias/06-excluir-produto.png)
+
+**Listagem de categorias** (com a quantidade de produtos de cada uma)
+
+![Listagem de categorias](docs/evidencias/07-categorias.png)
+
+**Registro de movimentação** (o produto mostra o saldo atual)
+
+![Nova movimentação](docs/evidencias/08-nova-movimentacao.png)
+
+**Histórico de movimentações** (entrada e saída, com o saldo após cada uma)
+
+![Histórico de movimentações](docs/evidencias/09-movimentacoes.png)
