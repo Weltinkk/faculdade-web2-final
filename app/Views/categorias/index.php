@@ -23,7 +23,7 @@
                 <td><?= e($categoria['nome']) ?></td>
                 <td><?= e($categoria['descricao']) ?></td>
                 <td><?= $categoria['total_produtos'] ?></td>
-                <td>
+                <td class="acoes-tabela">
                     <a href="/categorias/<?= $categoria['id'] ?>/editar">Editar</a>
 
                     <form method="post" action="/categorias/<?= $categoria['id'] ?>" class="inline"
